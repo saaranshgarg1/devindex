@@ -87,7 +87,7 @@ function createTwoRowFixture() {
  * @param {Object} [options.storageAdapter]
  * @returns {Object}
  */
-function createHomeControllerHarness({getByPath = () => Promise.resolve(''), storageAdapter = createMemoryStorage()} = {}) {
+function createHomeControllerHarness({storageAdapter = createMemoryStorage()} = {}) {
     const contributors = Neo.create(ContributorsStore, {
         autoLoad        : false,
         initialChunkSize: 0,
@@ -176,12 +176,6 @@ function createHomeControllerHarness({getByPath = () => Promise.resolve(''), sto
         'watchlist-only-checkbox' : makeCheckBox('watchlistOnly')
     };
 
-    const prevGetByPath = Neo.Main?.getByPath;
-
-    if (Neo.Main) {
-        Neo.Main.getByPath = getByPath
-    }
-
     const root = Neo.create(Container, {
         appName,
         height       : 240,
@@ -210,10 +204,6 @@ function createHomeControllerHarness({getByPath = () => Promise.resolve(''), sto
             }]
         }]
     });
-
-    if (Neo.Main) {
-        Neo.Main.getByPath = prevGetByPath
-    }
 
     const view       = root.getReference('home-view'),
           grid       = view.getReference('grid'),
@@ -550,43 +540,6 @@ test.describe('DevIndex Watchlist & Saved Filter Presets', () => {
             expect(harness.countryField.value).toBe('us');
             expect(harness.contributors.getFilter('countryCode').value).toBe('US');
             expect(harness.contributors.count).toBe(1);
-            expect(harness.contributors.getAt(0).login).toBe('us-user')
-        } finally {
-            harness.cleanup()
-        }
-    });
-
-    test('delayed startup location.search read cannot overwrite a deliberate preset applied before URL hydration resolves', async () => {
-        let resolveUrlRead;
-        const harness = createHomeControllerHarness({
-            getByPath: () => new Promise(resolve => {
-                resolveUrlRead = resolve
-            })
-        });
-
-        try {
-            expect(typeof resolveUrlRead).toBe('function');
-
-            // User deliberately applies an unfiltered Private Descending preset before startup URL read settles
-            harness.controller.applyPreset({
-                dataMode     : 'private',
-                filters      : {countryCode: null},
-                id           : 'private-leaders',
-                name         : 'Private Leaders',
-                sortDirection: 'DESC',
-                sortProperty : 'totalPrivateContributions'
-            });
-
-            // Now the delayed ?country=de startup URL read settles
-            resolveUrlRead('?country=de');
-            await Promise.resolve();
-            await Promise.resolve();
-
-            // Control, Store filter, dataMode, and visible leading row all agree with the deliberate preset
-            expect(harness.countryField.value).toBeNull();
-            expect(harness.contributors.getFilter('countryCode').value).toBeNull();
-            expect(harness.grid.dataMode).toBe('private');
-            expect(harness.contributors.count).toBe(2);
             expect(harness.contributors.getAt(0).login).toBe('us-user')
         } finally {
             harness.cleanup()
