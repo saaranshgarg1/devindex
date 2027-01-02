@@ -196,7 +196,8 @@
 
         .profile-watchlist-button,
         .profile-compare-button,
-        .profile-copy-link-button {
+        .profile-copy-link-button,
+        .profile-badge-button {
             --neo-button-margin: 0;
 
             box-sizing: border-box;
